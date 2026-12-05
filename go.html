@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Déviation</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef1f4;color:#0b2b3a;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.ban{width:100%;max-width:460px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffc000;border:4px solid #0b2b3a;border-radius:16px;padding:8px 12px}
+.ban img{height:44px}.ban b{flex:1;text-align:center;font:900 22px "Arial Black",Arial,sans-serif;color:#000}
+.msg{width:100%;max-width:460px;background:linear-gradient(#1b3f6a,#1f5c99);border:4px solid #0b2b3a;border-radius:20px;color:#fff;text-align:center;padding:14px;font-weight:700;font-size:20px}
+a.b{display:block;width:100%;max-width:460px;padding:18px 12px;border-radius:14px;text-align:center;text-decoration:none;font-weight:700;font-size:18px;color:#fff}
+a.g{background:#1a73e8}a.w{background:#33ccff;color:#000}small{max-width:460px;color:#445;text-align:center;line-height:1.4}</style></head><body>
+<div class="ban"><img src="logo-jaune.png" alt=""><b id="t">DÉVIATION</b><img src="logo-jaune.png" alt=""></div>
+<div class="msg">Poursuivez votre route vers<br><span id="d"></span><br>Choisissez votre guidage :</div>
+<a class="b g" id="g" href="#">Google Maps<br><small style="color:#fff">itinéraire de déviation complet</small></a>
+<a class="b w" id="w" href="#">Waze<br><small style="color:#000">vers la destination</small></a>
+<small>Waze calcule son propre itinéraire et ne peut pas suivre le tracé de la déviation : respectez la signalisation sur place. Pour suivre exactement la déviation, choisissez Google Maps.</small>
+<script>
+const h=new URLSearchParams(location.hash.slice(1)),p=(h.get('p')||'').split(';').filter(Boolean);
+document.getElementById('t').textContent=h.get('t')||'DÉVIATION';document.getElementById('d').textContent=h.get('d')||'';
+if(p.length>1){const w=p.slice(1,-1).join('|');
+document.getElementById('g').href='https://www.google.com/maps/dir/?api=1&origin='+p[0]+'&destination='+p[p.length-1]+'&travelmode=driving'+(w?'&waypoints='+encodeURIComponent(w):'');
+document.getElementById('w').href='https://waze.com/ul?ll='+p[p.length-1]+'&navigate=yes&zoom=17'}
+else document.querySelectorAll('a.b').forEach(a=>a.style.display='none');
+</script></body></html>

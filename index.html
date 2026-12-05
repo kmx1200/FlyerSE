@@ -54,7 +54,7 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 <div class="hint" id="info"></div><div id="map"></div></section>
 
 <section class="tab" id="t3"><div class="bar noprint"><button class="btn" id="bPdf">⬇ Télécharger le PDF (A5 recto-verso)</button><button class="btn alt" id="bPrint">Imprimer</button>
-<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700">Tracé :
+<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700">QR : <select id="oQ"><option value="choice">Choix Google Maps / Waze</option><option value="gmaps">Google Maps direct</option></select> Tracé :
 <select id="oC"><option value="#ffc000">Jaune</option><option value="#ff7a00">Orange</option><option value="#e6007e">Magenta</option><option value="#e30613">Rouge</option><option value="#0057d9">Bleu</option><option value="#00a651">Vert</option><option value="#000000">Noir</option></select>
 <select id="oS"><option value="dots">Pointillé</option><option value="dash">Tirets</option><option value="solid">Continu</option></select>
 Épaisseur <input type="range" id="oW" min="8" max="30" style="width:90px"><label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="oO">Contour foncé</label></span></div>
@@ -68,7 +68,7 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 
 <script>
 const $=id=>document.getElementById(id),MAX=11;
-let S={title:'RD126 TRAVAUX',key:'DEVIATION',dest:'MONTERBLANC',thx:'Merci de votre compréhension',photo:'',pts:[],zone:[],snap:true,lc:'#ffc000',lw:15,ls:'dots',lo:true};
+let S={title:'RD126 TRAVAUX',key:'DEVIATION',dest:'MONTERBLANC',thx:'Merci de votre compréhension',photo:'',pts:[],zone:[],snap:true,qm:'choice',lc:'#ffc000',lw:15,ls:'dots',lo:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('flyerA5')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('flyerA5',JSON.stringify(S))}catch(e){}};
 // onglets
@@ -98,10 +98,12 @@ let tmr;function draw(){ml.forEach(m=>map.removeLayer(m));ml=[];
  S.zone.forEach((p,i)=>{const m=L.marker(p,{icon:zic}).addTo(map);m.on('click',e=>{L.DomEvent.stop(e);S.zone.splice(i,1);save();draw()});ml.push(m)});
  $('info').textContent=`Mode ${mode=='dev'?'départ → arrivée : clic (ou « Placer au réticule », au centre de la carte) = point ajouté à la fin du tracé':mode=='mid'?'point intermédiaire : clic (ou « Placer au réticule ») = point inséré dans le tracé, au bon endroit (max '+MAX+' points)':'zone de travaux : clic ou bouton « Placer au réticule » = croix rouge'} · glisser un point pour le déplacer · clic droit (ou clic sur une croix) pour le supprimer · ${S.pts.length} point(s), ${S.zone.length} croix`;
  clearTimeout(tmr);tmr=setTimeout(getRoute,300)}
-async function getRoute(){route=S.pts.slice();if(line)map.removeLayer(line);
- if(S.pts.length>1&&S.snap){try{const c=S.pts.map(p=>p[1]+','+p[0]).join(';'),r=await(await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson')).json();
-  if(r.routes&&r.routes[0])route=r.routes[0].geometry.coordinates.map(c=>[c[1],c[0]])}catch(e){}}
- line=L.polyline(route,{color:S.lc,weight:6,dashArray:S.ls=='solid'?null:S.ls=='dash'?'12 7':'1 10',lineCap:'round'}).addTo(map)}
+let snapPts=null,lastKey='';
+function drawLine(){if(line)map.removeLayer(line);line=null;if(route&&route.length>1)line=L.polyline(route,{color:S.lc,weight:6,dashArray:S.ls=='solid'?null:S.ls=='dash'?'12 7':'1 10',lineCap:'round'}).addTo(map)}
+async function getRoute(){const key=JSON.stringify([S.pts,S.snap]);if(key===lastKey&&route)return;lastKey=key;const pts=S.pts.slice();route=pts.slice();snapPts=null;drawLine();
+ if(pts.length>1&&S.snap){try{const c=pts.map(p=>p[1]+','+p[0]).join(';'),r=await(await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson')).json();
+  if(key===lastKey&&r.routes&&r.routes[0]){route=r.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);if(r.waypoints&&r.waypoints.length==pts.length)snapPts=r.waypoints.map(w=>[w.location[1],w.location[0]])}}catch(e){lastKey=''}}
+ drawLine()}
 $('cSnap').checked=S.snap;$('cSnap').onchange=()=>{S.snap=$('cSnap').checked;save();getRoute()};
 $('bUndo').onclick=()=>{mode=='zone'?S.zone.pop():S.pts.pop();save();draw()};
 $('bClear').onclick=()=>{if(confirm('Effacer tout le tracé ?')){S.pts=[];S.zone=[];save();draw()}};
@@ -110,13 +112,21 @@ async function go(){const q=$('q').value.trim();if(!q)return;try{const r=await(a
 $('bQ').onclick=go;$('q').onkeydown=e=>{if(e.key=='Enter')go()};
 draw();fit();
 // aperçu
-function gmaps(){const p=S.pts,w=p.slice(1,-1).map(x=>x.join(',')).join('|');return`https://www.google.com/maps/dir/?api=1&origin=${p[0]}&destination=${p[p.length-1]}&travelmode=driving`+(w?'&waypoints='+encodeURIComponent(w):'')}
+function qrPts(){const n=S.pts.length,base=snapPts&&snapPts.length==n?snapPts:S.pts;if(n<2||!route||route.length<3)return base;
+ const d=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180)),cum=[0];for(let i=1;i<route.length;i++)cum[i]=cum[i-1]+d(route[i-1],route[i]);
+ const idx=[0];let from=0;for(let i=1;i<n-1;i++){let bi=from,bd=1e9;for(let j=from;j<route.length;j++){const e=d(route[j],base[i]);if(e<bd){bd=e;bi=j}}idx.push(bi);from=bi}idx.push(route.length-1);
+ const it=base.map((p,i)=>({i:idx[i],p}));let free=9-(n-2);
+ while(free-->0){let bg=0,bk=-1;for(let k=0;k<it.length-1;k++){const g=cum[it[k+1].i]-cum[it[k].i];if(g>bg){bg=g;bk=k}}if(bk<0||bg<.008)break;const t=(cum[it[bk].i]+cum[it[bk+1].i])/2;let j=it[bk].i;while(j<it[bk+1].i&&cum[j]<t)j++;if(j<=it[bk].i||j>=it[bk+1].i)break;it.splice(bk+1,0,{i:j,p:route[j]})}
+ return it.map(x=>x.p)}
+function gmaps(){const p=qrPts().map(x=>x[0].toFixed(5)+','+x[1].toFixed(5)),w=p.slice(1,-1).join('|');return`https://www.google.com/maps/dir/?api=1&origin=${p[0]}&destination=${p[p.length-1]}&travelmode=driving`+(w?'&waypoints='+encodeURIComponent(w):'')}
+function qrUrl(){if(S.qm=='choice'&&/^https?:/.test(location.protocol)){const p=qrPts().map(x=>x[0].toFixed(5)+','+x[1].toFixed(5));return new URL('go.html',location.href).href+'#t='+encodeURIComponent(S.title)+'&d='+encodeURIComponent(S.dest)+'&p='+p.join(';')}return gmaps()}
 function fitText(el,txt,max,mm){el.textContent=txt;el.style.fontSize=Math.min(max,mm/Math.max(txt.length*.78,1))+'mm'}
 async function render(){
+ await getRoute();
  document.querySelectorAll('.tt').forEach(e=>fitText(e,S.title,10.5,84));
  $('photo').style.backgroundImage=`url(${S.photo||'chantier.jpg'})`;$('pKey').textContent=S.key;$('pDest').textContent=S.dest;$('pThx').textContent=S.thx;
  const qb=$('qrbox');qb.innerHTML='';
- if(S.pts.length>1){new QRCode(qb,{text:gmaps(),width:480,height:480,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
+ if(S.pts.length>1){new QRCode(qb,{text:qrUrl(),width:480,height:480,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
   setTimeout(()=>{const c=qb.querySelector('canvas'),x=c.getContext('2d'),l=new Image();l.onload=()=>{const w=c.width*.3,h=w*l.height/l.width,px=(c.width-w)/2,py=(c.height-h)/2;x.fillStyle='#fff';x.fillRect(px-8,py-8,w+16,h+16);x.drawImage(l,px,py,w,h)};l.src='logo.png'},60)}
  else qb.innerHTML='<p class="noprint">Tracez d\'abord la déviation (onglet 2) pour générer le QR code.</p>';
  await plan();await new Promise(r=>setTimeout(r,300))}
@@ -146,8 +156,8 @@ $('bPdf').onclick=async()=>{const b=$('bPdf'),t=b.textContent,ps=[...document.qu
   pdf.save((S.title||'flyer').replace(/[^\w-]+/g,'_')+'_A5.pdf')}
  catch(e){alert('Téléchargement direct impossible ('+e.message+'). Utilisez « Imprimer » puis « Enregistrer en PDF ».')}
  ps.forEach((p,i)=>p.style.zoom=z[i]);b.disabled=false;b.textContent=t};
-$('oC').value=S.lc;$('oS').value=S.ls;$('oW').value=S.lw;$('oO').checked=S.lo;
-[['oC','lc'],['oS','ls'],['oW','lw']].forEach(([i,k])=>$(i).onchange=$(i).oninput=()=>{S[k]=$(i).value;save();plan();getRoute()});$('oO').onchange=()=>{S.lo=$('oO').checked;save();plan()};
+$('oQ').value=S.qm;$('oQ').onchange=()=>{S.qm=$('oQ').value;save();render()};$('oC').value=S.lc;$('oS').value=S.ls;$('oW').value=S.lw;$('oO').checked=S.lo;
+[['oC','lc'],['oS','ls'],['oW','lw']].forEach(([i,k])=>$(i).onchange=$(i).oninput=()=>{S[k]=$(i).value;save();drawLine();plan()});$('oO').onchange=()=>{S.lo=$('oO').checked;save();plan()};
 function scale(){const z=Math.min(1,(innerWidth-24)/(148*3.78));document.querySelectorAll('.page').forEach(p=>p.style.zoom=z)}scale();addEventListener('resize',scale);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
