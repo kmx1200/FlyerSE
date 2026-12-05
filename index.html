@@ -19,18 +19,18 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 .bar{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:#fff;border-bottom:1px solid #ccd}
 #map{flex:1;min-height:300px}.hint{font-size:12px;color:#556;padding:6px 8px;background:#fff}
 .pv{padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}
-.page{width:148mm;height:210mm;background:#fff;position:relative;overflow:hidden;box-shadow:0 2px 10px #0004;color:#000;font-family:Arial,Helvetica,sans-serif;padding:7mm}
-.banner{display:flex;align-items:center;justify-content:space-between;gap:3mm;height:23mm;background:var(--yel);border:1.2mm solid var(--navy);border-radius:5mm;padding:0 3mm}
-.banner img{height:17mm}.banner b{flex:1;text-align:center;font-family:"Arial Black",Impact,Arial,sans-serif;font-weight:900;white-space:nowrap;line-height:1}
-.photo{margin-top:6mm;height:77mm;border-radius:4mm;background:#ccc center/cover no-repeat}
-.pill{display:block;width:max-content;max-width:100%;margin:5mm auto 0;padding:2mm 10mm;background:var(--yel);border:1.2mm solid var(--navy);border-radius:4mm;font:900 11mm "Arial Black",Arial,sans-serif;text-align:center}
-.box{margin-top:5mm;background:linear-gradient(#1b3f6a,#1f5c99);border:1.2mm solid var(--navy);border-radius:7mm;color:#fff;text-align:center;padding:4mm 3mm;font-weight:700}
+.page{width:148mm;height:210mm;background:#fff;position:relative;overflow:hidden;box-shadow:0 2px 10px #0004;color:#000;font-family:Arial,Helvetica,sans-serif;padding:7mm;display:flex;flex-direction:column}
+.banner{flex:none;display:flex;align-items:center;justify-content:space-between;gap:3mm;height:23mm;background:var(--yel);border:1.2mm solid var(--navy);border-radius:5mm;padding:0 3mm}
+.banner img{height:17mm;width:auto;flex:none}.banner b{flex:1;min-width:0;overflow:hidden;text-align:center;font-family:"Arial Black",Impact,Arial,sans-serif;font-weight:900;white-space:nowrap;line-height:1}
+.photo{margin-top:5mm;flex:1;min-height:25mm;border-radius:4mm;background:#ccc center/cover no-repeat}
+.pill{display:block;width:max-content;max-width:100%;flex:none;margin:4mm auto 0;padding:2mm 10mm;background:var(--yel);border:1.2mm solid var(--navy);border-radius:4mm;font:900 11mm "Arial Black",Arial,sans-serif;text-align:center}
+.box{flex:none;margin-top:4mm;background:linear-gradient(#1b3f6a,#1f5c99);border:1.2mm solid var(--navy);border-radius:7mm;color:#fff;text-align:center;padding:4mm 3mm;font-weight:700}
 .box .a{font-size:6.2mm}.box .d{font-size:6.2mm;margin:1mm 0 2mm;text-transform:uppercase}.box .c{font-size:7.5mm}
-#qrbox{display:flex;justify-content:center;margin-top:4mm}#qrbox canvas,#qrbox img{width:50mm!important;height:50mm!important}
-.map-page .banner{margin-bottom:6mm}#planc{width:100%;height:132mm;border:.4mm solid var(--navy);display:block}
+#qrbox{flex:none;display:flex;justify-content:center;margin-top:3mm}#qrbox canvas,#qrbox img{width:46mm!important;height:46mm!important}
+.map-page .banner{margin-bottom:6mm}#planc{flex:none;width:100%;height:132mm;border:.4mm solid var(--navy);display:block}
 .thx{position:absolute;left:7mm;right:7mm;bottom:12mm;background:linear-gradient(#1b3f6a,#1f5c99);border:1.2mm solid var(--navy);border-radius:4mm;color:#fff;text-align:center;font:700 8mm Arial,sans-serif;padding:4mm 2mm}
-@media print{@page{size:A5;margin:0}html,body{height:auto;background:#fff}nav,.tab:not(#t3),.noprint{display:none!important}
-#t3{display:block!important;overflow:visible}.pv{padding:0;gap:0;display:block}.page{box-shadow:none;zoom:1!important;break-after:page;margin:0}
+@media print{@page{size:148mm 210mm;margin:0}html,body{height:auto;background:#fff}nav,.tab:not(#t3),.noprint{display:none!important}
+#t3{display:block!important;overflow:visible}.pv{padding:0;gap:0;display:block}.page{box-shadow:none;zoom:1!important;break-after:page;margin:0 auto!important}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <nav class="noprint"><button class="on" data-t="t1">1 · Saisie</button><button data-t="t2">2 · Itinéraire</button><button data-t="t3">3 · Aperçu / PDF</button></nav>
@@ -45,7 +45,7 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 <p class="hint">Ensuite : onglet « Itinéraire » pour tracer la déviation.</p></div></section>
 
 <section class="tab" id="t2"><div class="bar">
-<button class="btn on" id="mDev">Déviation</button><button class="btn alt" id="mZone">Zone de travaux ✚</button>
+<button class="btn on" id="mDev">Départ → arrivée</button><button class="btn alt" id="mMid">＋ Point intermédiaire</button><button class="btn alt" id="mZone">Zone de travaux ✚</button>
 <button class="btn alt" id="bUndo">Annuler</button><button class="btn alt" id="bClear">Tout effacer</button>
 <label style="margin:0;display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="cSnap" checked>Suivre les routes</label>
 <input type="text" id="q" placeholder="Rechercher un lieu" style="width:170px;padding:7px"><button class="btn" id="bQ">Aller</button></div>
@@ -53,11 +53,11 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 
 <section class="tab" id="t3"><div class="bar noprint"><button class="btn" id="bPrint">Imprimer / Enregistrer en PDF (A5 recto-verso)</button></div>
 <div class="pv">
-<div class="page" id="p1"><div class="banner"><img src="logo.png"><b class="tt"></b><img src="logo.png"></div>
+<div class="page" id="p1"><div class="banner"><img src="logo-jaune.png"><b class="tt"></b><img src="logo-jaune.png"></div>
 <div class="photo" id="photo"></div><span class="pill" id="pKey"></span>
 <div class="box"><div class="a">Poursuivez votre route vers</div><div class="d" id="pDest"></div><div class="c">Flasher le QR code</div></div>
 <div id="qrbox"></div></div>
-<div class="page map-page" id="p2"><div class="banner"><img src="logo.png"><b class="tt"></b><img src="logo.png"></div><canvas id="planc" width="1600" height="1560"></canvas><div class="thx" id="pThx"></div></div>
+<div class="page map-page" id="p2"><div class="banner"><img src="logo-jaune.png"><b class="tt"></b><img src="logo-jaune.png"></div><canvas id="planc" width="1600" height="1560"></canvas><div class="thx" id="pThx"></div></div>
 </div></section>
 
 <script>
@@ -79,21 +79,21 @@ L.tileLayer(tileUrl,{attribution:att,maxZoom:19}).addTo(map);
 let mode='dev',ml=[],line=null,route=null;
 const ic=(c,t)=>L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],html:`<div style="width:26px;height:26px;border-radius:50%;background:${c};color:#fff;font:700 12px Arial;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 3px #0008">${t}</div>`});
 const zic=L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],html:'<div style="color:#e30613;font:900 30px/26px Arial;text-align:center;text-shadow:0 0 3px #fff">✚</div>'});
-function setMode(m){mode=m;$('mDev').className='btn '+(m=='dev'?'on':'alt');$('mZone').className='btn '+(m=='zone'?'on':'alt')}
-$('mDev').onclick=()=>setMode('dev');$('mZone').onclick=()=>setMode('zone');
-map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];if(mode=='dev'){if(S.pts.length>=MAX)return;S.pts.push(p)}else S.zone.push(p);save();draw()});
+function setMode(m){mode=m;$('mMid').className='btn '+(m=='mid'?'on':'alt');$('mDev').className='btn '+(m=='dev'?'on':'alt');$('mZone').className='btn '+(m=='zone'?'on':'alt')}
+$('mDev').onclick=()=>setMode('dev');$('mMid').onclick=()=>{setMode('mid');draw()};$('mZone').onclick=()=>setMode('zone');
+map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];if(mode=='zone')S.zone.push(p);else if(S.pts.length>=MAX)return alert('11 points maximum');else if(mode=='mid'&&S.pts.length>1){const d=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180));let bi=0,bc=1e9;for(let i=0;i<S.pts.length-1;i++){const c=d(S.pts[i],p)+d(p,S.pts[i+1])-d(S.pts[i],S.pts[i+1]);if(c<bc){bc=c;bi=i}}S.pts.splice(bi+1,0,p)}else{S.pts.push(p);if(S.pts.length==2)setMode('mid')}save();draw()});
 let tmr;function draw(){ml.forEach(m=>map.removeLayer(m));ml=[];
  S.pts.forEach((p,i)=>{const n=S.pts.length,m=L.marker(p,{icon:ic(i==0?'#2f6b4f':i==n-1&&n>1?'#1f3f8f':'#b5502e',i==0?'D':i==n-1&&n>1?'A':i),draggable:true}).addTo(map);
   m.on('dragend',()=>{S.pts[i]=[m.getLatLng().lat,m.getLatLng().lng];save();draw()});m.on('contextmenu',()=>{S.pts.splice(i,1);save();draw()});ml.push(m)});
  S.zone.forEach((p,i)=>{const m=L.marker(p,{icon:zic}).addTo(map);m.on('click',e=>{L.DomEvent.stop(e);S.zone.splice(i,1);save();draw()});ml.push(m)});
- $('info').textContent=`Mode ${mode=='dev'?'déviation : clic = point de passage (1er = départ, dernier = arrivée, max '+MAX+')':'zone de travaux : clic = croix rouge'} · glisser un point pour le déplacer · clic droit (ou clic sur une croix) pour le supprimer · ${S.pts.length} point(s), ${S.zone.length} croix`;
+ $('info').textContent=`Mode ${mode=='dev'?'départ → arrivée : clic = point ajouté à la fin du tracé':mode=='mid'?'point intermédiaire : clic = point inséré dans le tracé, au bon endroit (max '+MAX+' points)':'zone de travaux : clic = croix rouge'} · glisser un point pour le déplacer · clic droit (ou clic sur une croix) pour le supprimer · ${S.pts.length} point(s), ${S.zone.length} croix`;
  clearTimeout(tmr);tmr=setTimeout(getRoute,300)}
 async function getRoute(){route=S.pts.slice();if(line)map.removeLayer(line);
  if(S.pts.length>1&&S.snap){try{const c=S.pts.map(p=>p[1]+','+p[0]).join(';'),r=await(await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson')).json();
   if(r.routes&&r.routes[0])route=r.routes[0].geometry.coordinates.map(c=>[c[1],c[0]])}catch(e){}}
  line=L.polyline(route,{color:'#ffc000',weight:6,dashArray:'2 9',lineCap:'round'}).addTo(map)}
 $('cSnap').checked=S.snap;$('cSnap').onchange=()=>{S.snap=$('cSnap').checked;save();getRoute()};
-$('bUndo').onclick=()=>{mode=='dev'?S.pts.pop():S.zone.pop();save();draw()};
+$('bUndo').onclick=()=>{mode=='zone'?S.zone.pop():S.pts.pop();save();draw()};
 $('bClear').onclick=()=>{if(confirm('Effacer tout le tracé ?')){S.pts=[];S.zone=[];save();draw()}};
 function fit(){const a=S.pts.concat(S.zone);if(a.length)map.fitBounds(L.latLngBounds(a).pad(.3))}
 async function go(){const q=$('q').value.trim();if(!q)return;try{const r=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q))).json();r[0]?map.setView([+r[0].lat,+r[0].lon],14):alert('Lieu introuvable')}catch(e){alert('Recherche impossible (hors ligne ?)')}}
@@ -103,7 +103,7 @@ draw();fit();
 function gmaps(){const p=S.pts,w=p.slice(1,-1).map(x=>x.join(',')).join('|');return`https://www.google.com/maps/dir/?api=1&origin=${p[0]}&destination=${p[p.length-1]}&travelmode=driving`+(w?'&waypoints='+encodeURIComponent(w):'')}
 function fitText(el,txt,max,mm){el.textContent=txt;el.style.fontSize=Math.min(max,mm/Math.max(txt.length*.62,1))+'mm'}
 function render(){
- document.querySelectorAll('.tt').forEach(e=>fitText(e,S.title,10.5,98));
+ document.querySelectorAll('.tt').forEach(e=>fitText(e,S.title,10.5,84));
  $('photo').style.backgroundImage=`url(${S.photo||'chantier.jpg'})`;$('pKey').textContent=S.key;$('pDest').textContent=S.dest;$('pThx').textContent=S.thx;
  const qb=$('qrbox');qb.innerHTML='';
  if(S.pts.length>1){new QRCode(qb,{text:gmaps(),width:480,height:480,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
