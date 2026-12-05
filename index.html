@@ -19,7 +19,7 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 .btn{padding:10px 14px;border:0;border-radius:6px;background:var(--navy);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
 .btn.alt{background:#fff;color:var(--navy);border:1px solid var(--navy)}.btn.on{background:var(--yel);color:#000}
 .bar{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:#fff;border-bottom:1px solid #ccd}
-#map{flex:1;min-height:300px}.hint{font-size:12px;color:#556;padding:6px 8px;background:#fff}
+#map{flex:1;min-height:300px;position:relative}#map.leaflet-grab:not(.leaflet-dragging){cursor:crosshair}#ret{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;z-index:1000;pointer-events:none}.hint{font-size:12px;color:#556;padding:6px 8px;background:#fff}
 .pv{padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}
 .page{width:148mm;height:210mm;background:#fff;position:relative;overflow:hidden;box-shadow:0 2px 10px #0004;color:#000;font-family:Arial,Helvetica,sans-serif;padding:7mm;display:flex;flex-direction:column}
 .banner{flex:none;display:flex;align-items:center;justify-content:space-between;gap:3mm;height:23mm;background:var(--yel);border:1.2mm solid var(--navy);border-radius:5mm;padding:0 3mm}
@@ -48,12 +48,16 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 
 <section class="tab" id="t2"><div class="bar">
 <button class="btn on" id="mDev">Départ → arrivée</button><button class="btn alt" id="mMid">＋ Point intermédiaire</button><button class="btn alt" id="mZone">Zone de travaux ✚</button>
-<button class="btn alt" id="bUndo">Annuler</button><button class="btn alt" id="bClear">Tout effacer</button>
+<button class="btn" id="bHere">◎ Placer au réticule</button><label style="margin:0;display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="cRet">Réticule</label><button class="btn alt" id="bUndo">Annuler</button><button class="btn alt" id="bClear">Tout effacer</button>
 <label style="margin:0;display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="cSnap" checked>Suivre les routes</label>
 <input type="text" id="q" placeholder="Rechercher un lieu" style="width:170px;padding:7px"><button class="btn" id="bQ">Aller</button></div>
 <div class="hint" id="info"></div><div id="map"></div></section>
 
-<section class="tab" id="t3"><div class="bar noprint"><button class="btn" id="bPdf">⬇ Télécharger le PDF (A5 recto-verso)</button><button class="btn alt" id="bPrint">Imprimer</button></div>
+<section class="tab" id="t3"><div class="bar noprint"><button class="btn" id="bPdf">⬇ Télécharger le PDF (A5 recto-verso)</button><button class="btn alt" id="bPrint">Imprimer</button>
+<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700">Tracé :
+<select id="oC"><option value="#ffc000">Jaune</option><option value="#ff7a00">Orange</option><option value="#e6007e">Magenta</option><option value="#e30613">Rouge</option><option value="#0057d9">Bleu</option><option value="#00a651">Vert</option><option value="#000000">Noir</option></select>
+<select id="oS"><option value="dots">Pointillé</option><option value="dash">Tirets</option><option value="solid">Continu</option></select>
+Épaisseur <input type="range" id="oW" min="8" max="30" style="width:90px"><label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="oO">Contour foncé</label></span></div>
 <div class="pv">
 <div class="page" id="p1"><div class="banner"><img src="logo-jaune.png"><b class="tt"></b><img src="logo-jaune.png"></div>
 <div class="photo" id="photo"></div><span class="pill" id="pKey"></span>
@@ -64,7 +68,7 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 
 <script>
 const $=id=>document.getElementById(id),MAX=11;
-let S={title:'RD126 TRAVAUX',key:'DEVIATION',dest:'MONTERBLANC',thx:'Merci de votre compréhension',photo:'',pts:[],zone:[],snap:true};
+let S={title:'RD126 TRAVAUX',key:'DEVIATION',dest:'MONTERBLANC',thx:'Merci de votre compréhension',photo:'',pts:[],zone:[],snap:true,lc:'#ffc000',lw:15,ls:'dots',lo:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('flyerA5')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('flyerA5',JSON.stringify(S))}catch(e){}};
 // onglets
@@ -83,17 +87,21 @@ const ic=(c,t)=>L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],html
 const zic=L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],html:'<div style="color:#e30613;font:900 30px/26px Arial;text-align:center;text-shadow:0 0 3px #fff">✚</div>'});
 function setMode(m){mode=m;$('mMid').className='btn '+(m=='mid'?'on':'alt');$('mDev').className='btn '+(m=='dev'?'on':'alt');$('mZone').className='btn '+(m=='zone'?'on':'alt')}
 $('mDev').onclick=()=>setMode('dev');$('mMid').onclick=()=>{setMode('mid');draw()};$('mZone').onclick=()=>setMode('zone');
-map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];if(mode=='zone')S.zone.push(p);else if(S.pts.length>=MAX)return alert('11 points maximum');else if(mode=='mid'&&S.pts.length>1){const d=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180));let bi=0,bc=1e9;for(let i=0;i<S.pts.length-1;i++){const c=d(S.pts[i],p)+d(p,S.pts[i+1])-d(S.pts[i],S.pts[i+1]);if(c<bc){bc=c;bi=i}}S.pts.splice(bi+1,0,p)}else{S.pts.push(p);if(S.pts.length==2)setMode('mid')}save();draw()});
+function addAt(p){if(mode=='zone')S.zone.push(p);else if(S.pts.length>=MAX)return alert('11 points maximum');else if(mode=='mid'&&S.pts.length>1){const d=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180));let bi=0,bc=1e9;for(let i=0;i<S.pts.length-1;i++){const c=d(S.pts[i],p)+d(p,S.pts[i+1])-d(S.pts[i],S.pts[i+1]);if(c<bc){bc=c;bi=i}}S.pts.splice(bi+1,0,p)}else{S.pts.push(p);if(S.pts.length==2)setMode('mid')}save();draw()}
+map.on('click',e=>addAt([e.latlng.lat,e.latlng.lng]));
+const ret=document.createElement('div');ret.id='ret';ret.innerHTML='<svg width="56" height="56" viewBox="-28 -28 56 56"><g fill="none" stroke-linecap="round"><path d="M-26 0H-7M7 0H26M0 -26V-7M0 7V26" stroke="#fff" stroke-width="6"/><circle r="11" stroke="#fff" stroke-width="6"/><path d="M-26 0H-7M7 0H26M0 -26V-7M0 7V26" stroke="#e30613" stroke-width="2.5"/><circle r="11" stroke="#e30613" stroke-width="2.5"/></g></svg>';$('map').appendChild(ret);
+function setRet(){ret.style.display=S.ret===false?'none':'block';$('bHere').style.display=S.ret===false?'none':''}
+$('cRet').checked=S.ret!==false;$('cRet').onchange=()=>{S.ret=$('cRet').checked;save();setRet()};$('bHere').onclick=()=>{const c=map.getCenter();addAt([c.lat,c.lng])};setRet();
 let tmr;function draw(){ml.forEach(m=>map.removeLayer(m));ml=[];
  S.pts.forEach((p,i)=>{const n=S.pts.length,m=L.marker(p,{icon:ic(i==0?'#2f6b4f':i==n-1&&n>1?'#1f3f8f':'#b5502e',i==0?'D':i==n-1&&n>1?'A':i),draggable:true}).addTo(map);
   m.on('dragend',()=>{S.pts[i]=[m.getLatLng().lat,m.getLatLng().lng];save();draw()});m.on('contextmenu',()=>{S.pts.splice(i,1);save();draw()});ml.push(m)});
  S.zone.forEach((p,i)=>{const m=L.marker(p,{icon:zic}).addTo(map);m.on('click',e=>{L.DomEvent.stop(e);S.zone.splice(i,1);save();draw()});ml.push(m)});
- $('info').textContent=`Mode ${mode=='dev'?'départ → arrivée : clic = point ajouté à la fin du tracé':mode=='mid'?'point intermédiaire : clic = point inséré dans le tracé, au bon endroit (max '+MAX+' points)':'zone de travaux : clic = croix rouge'} · glisser un point pour le déplacer · clic droit (ou clic sur une croix) pour le supprimer · ${S.pts.length} point(s), ${S.zone.length} croix`;
+ $('info').textContent=`Mode ${mode=='dev'?'départ → arrivée : clic (ou « Placer au réticule », au centre de la carte) = point ajouté à la fin du tracé':mode=='mid'?'point intermédiaire : clic (ou « Placer au réticule ») = point inséré dans le tracé, au bon endroit (max '+MAX+' points)':'zone de travaux : clic ou bouton « Placer au réticule » = croix rouge'} · glisser un point pour le déplacer · clic droit (ou clic sur une croix) pour le supprimer · ${S.pts.length} point(s), ${S.zone.length} croix`;
  clearTimeout(tmr);tmr=setTimeout(getRoute,300)}
 async function getRoute(){route=S.pts.slice();if(line)map.removeLayer(line);
  if(S.pts.length>1&&S.snap){try{const c=S.pts.map(p=>p[1]+','+p[0]).join(';'),r=await(await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson')).json();
   if(r.routes&&r.routes[0])route=r.routes[0].geometry.coordinates.map(c=>[c[1],c[0]])}catch(e){}}
- line=L.polyline(route,{color:'#ffc000',weight:6,dashArray:'2 9',lineCap:'round'}).addTo(map)}
+ line=L.polyline(route,{color:S.lc,weight:6,dashArray:S.ls=='solid'?null:S.ls=='dash'?'12 7':'1 10',lineCap:'round'}).addTo(map)}
 $('cSnap').checked=S.snap;$('cSnap').onchange=()=>{S.snap=$('cSnap').checked;save();getRoute()};
 $('bUndo').onclick=()=>{mode=='zone'?S.zone.pop():S.pts.pop();save();draw()};
 $('bClear').onclick=()=>{if(confirm('Effacer tout le tracé ?')){S.pts=[];S.zone=[];save();draw()}};
@@ -125,9 +133,10 @@ async function plan(){const cv=$('planc'),x=cv.getContext('2d'),W=cv.width,H=cv.
   const d=()=>{x.drawImage(im,tx*ts-ox,ty*ts-oy,ts+1,ts+1);ok()};im.onload=d;im.onerror=()=>{const i2=new Image();i2.onload=()=>{im.src='';x.drawImage(i2,tx*ts-ox,ty*ts-oy,ts+1,ts+1);ok()};i2.onerror=ok;i2.src=u};im.src=u}));
  await Promise.all(jobs);
  const P=p=>{const q=wp(p[0],p[1],zf);return[q[0]-ox,q[1]-oy]};
- if(route&&route.length>1){x.lineCap='round';x.lineJoin='round';x.beginPath();route.forEach((p,i)=>{const q=P(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});
-  x.strokeStyle='#ffc000';x.lineWidth=15;x.setLineDash([2,26]);x.stroke();x.setLineDash([]);
-  const a=P(route[Math.max(0,route.length-8)]),b=P(route[route.length-1]),t=Math.atan2(b[1]-a[1],b[0]-a[0]);x.save();x.translate(b[0],b[1]);x.rotate(t);x.fillStyle='#ffc000';x.strokeStyle='#0b2b3a';x.lineWidth=4;x.beginPath();x.moveTo(34,0);x.lineTo(-18,-28);x.lineTo(-18,28);x.closePath();x.fill();x.stroke();x.restore()}
+ if(route&&route.length>1){x.lineCap='round';x.lineJoin='round';const w=+S.lw,path=()=>{x.beginPath();route.forEach((p,i)=>{const q=P(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])})};
+  if(S.lo){path();x.strokeStyle='#0b2b3a';x.lineWidth=w+9;x.setLineDash([]);x.stroke()}
+  path();x.strokeStyle=S.lc;x.lineWidth=w;x.setLineDash(S.ls=='solid'?[]:S.ls=='dash'?[w*2,w*1.1]:[1,w*1.7]);x.stroke();x.setLineDash([]);
+  const a=P(route[Math.max(0,route.length-8)]),b=P(route[route.length-1]),t=Math.atan2(b[1]-a[1],b[0]-a[0]);x.save();x.translate(b[0],b[1]);x.rotate(t);x.fillStyle=S.lc;x.strokeStyle='#0b2b3a';x.lineWidth=5;x.beginPath();x.moveTo(34,0);x.lineTo(-18,-28);x.lineTo(-18,28);x.closePath();x.fill();x.stroke();x.restore()}
  x.strokeStyle='#e30613';x.lineWidth=14;x.lineCap='butt';S.zone.forEach(p=>{const q=P(p);x.beginPath();x.moveTo(q[0]-22,q[1]-22);x.lineTo(q[0]+22,q[1]+22);x.moveTo(q[0]+22,q[1]-22);x.lineTo(q[0]-22,q[1]+22);x.stroke()});
  x.font='20px Arial';x.fillStyle='#333';x.textAlign='right';x.fillText('© IGN-F/Géoportail',W-8,H-8)}
 $('bPrint').onclick=async()=>{await render();print()};
@@ -137,6 +146,8 @@ $('bPdf').onclick=async()=>{const b=$('bPdf'),t=b.textContent,ps=[...document.qu
   pdf.save((S.title||'flyer').replace(/[^\w-]+/g,'_')+'_A5.pdf')}
  catch(e){alert('Téléchargement direct impossible ('+e.message+'). Utilisez « Imprimer » puis « Enregistrer en PDF ».')}
  ps.forEach((p,i)=>p.style.zoom=z[i]);b.disabled=false;b.textContent=t};
+$('oC').value=S.lc;$('oS').value=S.ls;$('oW').value=S.lw;$('oO').checked=S.lo;
+[['oC','lc'],['oS','ls'],['oW','lw']].forEach(([i,k])=>$(i).onchange=$(i).oninput=()=>{S[k]=$(i).value;save();plan();getRoute()});$('oO').onchange=()=>{S.lo=$('oO').checked;save();plan()};
 function scale(){const z=Math.min(1,(innerWidth-24)/(148*3.78));document.querySelectorAll('.page').forEach(p=>p.style.zoom=z)}scale();addEventListener('resize',scale);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
