@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Flyers déviation A5</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>FlyerSE V8.0</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b2b3a"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -10,6 +10,7 @@
 :root{--navy:#0b2b3a;--blue:#1d5a96;--yel:#ffc000}
 *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Arial,Helvetica,sans-serif;background:#eef1f4;color:#12202a}
 body{display:flex;flex-direction:column}
+header{flex:none;display:flex;align-items:center;gap:10px;background:#ffc000;border-bottom:3px solid var(--navy);padding:6px 12px;color:#000}header img{height:30px}header b{font:900 20px "Arial Black",Arial,sans-serif;letter-spacing:.5px}header span{margin-left:auto;font-weight:700;font-size:14px;background:var(--navy);color:#fff;border-radius:10px;padding:3px 10px}
 nav{display:flex;background:var(--navy)}nav button{flex:1;padding:13px 4px;border:0;background:none;color:#cfe0ee;font-weight:700;font-size:14px;cursor:pointer}
 nav button.on{background:var(--yel);color:#000}
 .tab{display:none;flex:1;min-height:0;overflow:auto}.tab.on{display:block}
@@ -31,10 +32,11 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 #qrbox{flex:none;display:flex;justify-content:center;margin-top:3mm}#qrbox canvas,#qrbox img{width:46mm!important;height:46mm!important}
 .map-page .banner{margin-bottom:6mm}#planc{flex:none;width:100%;height:132mm;border:.4mm solid var(--navy);display:block}
 .thx{position:absolute;left:7mm;right:7mm;bottom:12mm;background:linear-gradient(#1b3f6a,#1f5c99);border:1.2mm solid var(--navy);border-radius:4mm;color:#fff;text-align:center;font:700 8mm Arial,sans-serif;padding:4mm 2mm}
-@media print{@page{size:148mm 210mm;margin:0}html,body{height:auto;background:#fff}nav,.tab:not(#t3),.noprint{display:none!important}
+@media print{@page{size:148mm 210mm;margin:0}html,body{height:auto;background:#fff}nav,header,.tab:not(#t3),.noprint{display:none!important}
 #t3{display:block!important;overflow:visible}.pv{padding:0;gap:0;display:block}.page{box-shadow:none;zoom:1!important;break-after:page;margin:0 auto!important}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
+<header class="noprint"><img src="logo-jaune.png" alt=""><b>FlyerSE</b><span>V8.0</span></header>
 <nav class="noprint"><button class="on" data-t="t1">1 · Saisie</button><button data-t="t2">2 · Itinéraire</button><button data-t="t3">3 · Aperçu / PDF</button></nav>
 
 <section class="tab on" id="t1"><div class="form">
@@ -53,8 +55,8 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 <input type="text" id="q" placeholder="Rechercher un lieu" style="width:170px;padding:7px"><button class="btn" id="bQ">Aller</button></div>
 <div class="hint" id="info"></div><div id="map"></div></section>
 
-<section class="tab" id="t3"><div class="bar noprint"><button class="btn" id="bPdf">⬇ Télécharger le PDF (A5 recto-verso)</button><button class="btn alt" id="bPrint">Imprimer</button>
-<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700">QR : <select id="oQ"><option value="choice">Choix Google Maps / Waze</option><option value="gmaps">Google Maps direct</option></select> Tracé :
+<section class="tab" id="t3"><div class="bar noprint"><button class="btn" id="bPdf">⬇ PDF A5 recto-verso</button><button class="btn" id="bPdf4">⬇ PDF A4 paysage (2 ex. à découper)</button><select id="oF" title="Réglage d'impression recto-verso de l'A4"><option value="short">A4 : retourner sur le bord court</option><option value="long">A4 : retourner sur le bord long</option></select><button class="btn alt" id="bPrint">Imprimer</button>
+<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700">QR : <select id="oQ"><option value="gmaps">Google Maps direct</option><option value="choice">Choix Google Maps / Waze</option></select> Tracé :
 <select id="oC"><option value="#ffc000">Jaune</option><option value="#ff7a00">Orange</option><option value="#e6007e">Magenta</option><option value="#e30613">Rouge</option><option value="#0057d9">Bleu</option><option value="#00a651">Vert</option><option value="#000000">Noir</option></select>
 <select id="oS"><option value="dots">Pointillé</option><option value="dash">Tirets</option><option value="solid">Continu</option></select>
 Épaisseur <input type="range" id="oW" min="8" max="30" style="width:90px"><label style="margin:0;display:flex;align-items:center;gap:4px"><input type="checkbox" id="oO">Contour foncé</label></span></div>
@@ -68,8 +70,9 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 
 <script>
 const $=id=>document.getElementById(id),MAX=11;
-let S={title:'RD126 TRAVAUX',key:'DEVIATION',dest:'MONTERBLANC',thx:'Merci de votre compréhension',photo:'',pts:[],zone:[],snap:true,qm:'choice',lc:'#ffc000',lw:15,ls:'dots',lo:true};
+let S={title:'RD126 TRAVAUX',key:'DEVIATION',dest:'MONTERBLANC',thx:'Merci de votre compréhension',photo:'',pts:[],zone:[],snap:true,qm:'gmaps',fl:'short',lc:'#ffc000',lw:15,ls:'dots',lo:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('flyerA5')||'{}'))}catch(e){}
+if(S.qv!==2){S.qm='gmaps';S.qv=2}
 const save=()=>{try{localStorage.setItem('flyerA5',JSON.stringify(S))}catch(e){}};
 // onglets
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');
@@ -150,12 +153,17 @@ async function plan(){const cv=$('planc'),x=cv.getContext('2d'),W=cv.width,H=cv.
  x.strokeStyle='#e30613';x.lineWidth=14;x.lineCap='butt';S.zone.forEach(p=>{const q=P(p);x.beginPath();x.moveTo(q[0]-22,q[1]-22);x.lineTo(q[0]+22,q[1]+22);x.moveTo(q[0]+22,q[1]-22);x.lineTo(q[0]-22,q[1]+22);x.stroke()});
  x.font='20px Arial';x.fillStyle='#333';x.textAlign='right';x.fillText('© IGN-F/Géoportail',W-8,H-8)}
 $('bPrint').onclick=async()=>{await render();print()};
-$('bPdf').onclick=async()=>{const b=$('bPdf'),t=b.textContent,ps=[...document.querySelectorAll('.page')],z=ps.map(p=>p.style.zoom);b.disabled=true;b.textContent='Génération…';
- try{await render();ps.forEach(p=>p.style.zoom=1);const pdf=new jspdf.jsPDF({unit:'mm',format:'a5',orientation:'portrait'});
-  for(let i=0;i<ps.length;i++){const c=await html2canvas(ps[i],{scale:3.2,backgroundColor:'#fff',useCORS:true,logging:false});if(i)pdf.addPage('a5','portrait');pdf.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,148,210)}
-  pdf.save((S.title||'flyer').replace(/[^\w-]+/g,'_')+'_A5.pdf')}
+function sheet(c,rot){const k=c.width/148,o=document.createElement('canvas');o.width=Math.round(297*k);o.height=Math.round(210*k);const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);
+ x.drawImage(c,.5*k,0,148*k,210*k);x.drawImage(c,148.5*k,0,148*k,210*k);x.strokeStyle='#888';x.lineWidth=k*.25;x.beginPath();[[0,4],[206,210]].forEach(([a,b])=>{x.moveTo(148.5*k,a*k);x.lineTo(148.5*k,b*k)});x.stroke();
+ if(!rot)return o;const r=document.createElement('canvas');r.width=o.width;r.height=o.height;const y=r.getContext('2d');y.translate(r.width,r.height);y.rotate(Math.PI);y.drawImage(o,0,0);return r}
+async function pdfOut(mode,b){const t=b.textContent,ps=[...document.querySelectorAll('.page')],z=ps.map(p=>p.style.zoom);b.disabled=true;b.textContent='Génération…';
+ try{await render();ps.forEach(p=>p.style.zoom=1);const cs=[];for(const p of ps)cs.push(await html2canvas(p,{scale:3.2,backgroundColor:'#fff',useCORS:true,logging:false}));
+  const J=c=>c.toDataURL('image/jpeg',.93),nm=(S.title||'flyer').replace(/[^\w-]+/g,'_'),a5=mode=='a5',fmt=a5?'a5':'a4',ori=a5?'portrait':'landscape',pdf=new jspdf.jsPDF({unit:'mm',format:fmt,orientation:ori});
+  cs.forEach((c,i)=>{if(i)pdf.addPage(fmt,ori);pdf.addImage(J(a5?c:sheet(c,i==1&&S.fl=='long')),'JPEG',0,0,a5?148:297,210)});
+  pdf.save(nm+(a5?'_A5.pdf':'_A4_2x_A5.pdf'))}
  catch(e){alert('Téléchargement direct impossible ('+e.message+'). Utilisez « Imprimer » puis « Enregistrer en PDF ».')}
- ps.forEach((p,i)=>p.style.zoom=z[i]);b.disabled=false;b.textContent=t};
+ ps.forEach((p,i)=>p.style.zoom=z[i]);b.disabled=false;b.textContent=t}
+$('bPdf').onclick=()=>pdfOut('a5',$('bPdf'));$('bPdf4').onclick=()=>pdfOut('a4',$('bPdf4'));$('oF').value=S.fl;$('oF').onchange=()=>{S.fl=$('oF').value;save()};
 $('oQ').value=S.qm;$('oQ').onchange=()=>{S.qm=$('oQ').value;save();render()};$('oC').value=S.lc;$('oS').value=S.ls;$('oW').value=S.lw;$('oO').checked=S.lo;
 [['oC','lc'],['oS','ls'],['oW','lw']].forEach(([i,k])=>$(i).onchange=$(i).oninput=()=>{S[k]=$(i).value;save();drawLine();plan()});$('oO').onchange=()=>{S.lo=$('oO').checked;save();plan()};
 function scale(){const z=Math.min(1,(innerWidth-24)/(148*3.78));document.querySelectorAll('.page').forEach(p=>p.style.zoom=z)}scale();addEventListener('resize',scale);
