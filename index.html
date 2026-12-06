@@ -31,7 +31,7 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 .box .a{font-size:6.2mm}.box .d{font-size:6.2mm;margin:1mm 0 2mm;text-transform:uppercase}.box .c{font-size:7.5mm}
 #qrbox{flex:none;display:flex;justify-content:center;margin-top:3mm}#qrbox canvas,#qrbox img{width:46mm!important;height:46mm!important}
 .map-page .banner{margin-bottom:6mm}#planc{flex:none;width:100%;height:132mm;border:.4mm solid var(--navy);display:block}
-.thx{position:absolute;left:7mm;right:7mm;bottom:12mm;background:linear-gradient(#1b3f6a,#1f5c99);border:1.2mm solid var(--navy);border-radius:4mm;color:#fff;text-align:center;font:700 8mm Arial,sans-serif;padding:4mm 2mm}
+.leg{flex:none;margin-top:2.5mm;height:9mm;display:flex;justify-content:center;align-items:center;gap:9mm;font:700 4.4mm Arial,sans-serif;color:#0b2b3a}.leg span{display:flex;align-items:center;gap:2mm}.thx{position:absolute;left:7mm;right:7mm;bottom:8mm;background:linear-gradient(#1b3f6a,#1f5c99);border:1.2mm solid var(--navy);border-radius:4mm;color:#fff;text-align:center;font:700 8mm Arial,sans-serif;padding:4mm 2mm}
 @media print{@page{size:148mm 210mm;margin:0}html,body{height:auto;background:#fff}nav,header,.tab:not(#t3),.noprint{display:none!important}
 #t3{display:block!important;overflow:visible}.pv{padding:0;gap:0;display:block}.page{box-shadow:none;zoom:1!important;break-after:page;margin:0 auto!important}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -65,7 +65,7 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 <div class="photo" id="photo"></div><span class="pill" id="pKey"></span>
 <div class="box"><div class="a">Poursuivez votre route vers</div><div class="d" id="pDest"></div><div class="c">Flasher le QR code</div></div>
 <div id="qrbox"></div></div>
-<div class="page map-page" id="p2"><div class="banner"><img src="logo-jaune.png"><b class="tt"></b><img src="logo-jaune.png"></div><canvas id="planc" width="1600" height="1560"></canvas><div class="thx" id="pThx"></div></div>
+<div class="page map-page" id="p2"><div class="banner"><img src="logo-jaune.png"><b class="tt"></b><img src="logo-jaune.png"></div><canvas id="planc" width="1600" height="1560"></canvas><div class="leg" id="leg"></div><div class="thx" id="pThx"></div></div>
 </div></section>
 
 <script>
@@ -134,7 +134,9 @@ async function render(){
  else qb.innerHTML='<p class="noprint">Tracez d\'abord la déviation (onglet 2) pour générer le QR code.</p>';
  await plan();await new Promise(r=>setTimeout(r,300))}
 // plan (tuiles IGN dessinées sur canvas)
-async function plan(){const cv=$('planc'),x=cv.getContext('2d'),W=cv.width,H=cv.height;x.fillStyle='#e8ecef';x.fillRect(0,0,W,H);
+function legend(){const w=+S.lw*.4,da=S.ls=='solid'?'':S.ls=='dash'?`${2*w} ${1.1*w}`:`1 ${1.7*w}`,ln=(c,k,d)=>`<line x1="5" y1="10" x2="55" y2="10" stroke="${c}" stroke-width="${k}" stroke-linecap="round"${d?` stroke-dasharray="${d}"`:''}/>`;
+ $('leg').innerHTML=`<span><svg width="7mm" height="7mm" viewBox="0 0 10 10"><path d="M1.2 1.2L8.8 8.8M8.8 1.2L1.2 8.8" stroke="#e30613" stroke-width="2.4" fill="none"/></svg>Route barrée</span><span><svg width="16mm" height="5.3mm" viewBox="0 0 60 20">${S.lo?ln('#0b2b3a',w+3.6,''):''}${ln(S.lc,w,da)}</svg>Déviation</span>`}
+async function plan(){legend();const cv=$('planc'),x=cv.getContext('2d'),W=cv.width,H=cv.height;x.fillStyle='#e8ecef';x.fillRect(0,0,W,H);
  const pts=S.pts.concat(S.zone);if(!pts.length)return;
  const wp=(la,lo,z)=>{const s=256*2**z,r=la*Math.PI/180;return[(lo+180)/360*s,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s]};
  const la=(route&&route.length?route:S.pts).concat(S.zone),ls=la.map(p=>p[0]),os=la.map(p=>p[1]);
