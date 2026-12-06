@@ -70,9 +70,9 @@ input[type=text],textarea{width:100%;padding:10px;font-size:15px;border:1px soli
 
 <script>
 const $=id=>document.getElementById(id),MAX=11;
-let S={title:'RD126 TRAVAUX',key:'DEVIATION',dest:'MONTERBLANC',thx:'Merci de votre compréhension',photo:'',pts:[],zone:[],snap:true,qm:'gmaps',fl:'short',lc:'#ffc000',lw:15,ls:'dots',lo:true};
+let S={title:'RD126 TRAVAUX',key:'DEVIATION',dest:'MONTERBLANC',thx:'Merci de votre compréhension',photo:'',pts:[],zone:[],snap:true,qm:'gmaps',fl:'short',lc:'#0057d9',ret:false,lw:15,ls:'dots',lo:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('flyerA5')||'{}'))}catch(e){}
-if(S.qv!==2){S.qm='gmaps';S.qv=2}
+if(S.qv!==3){if(!S.qv)S.qm='gmaps';S.lc='#0057d9';S.ret=false;S.qv=3}
 const save=()=>{try{localStorage.setItem('flyerA5',JSON.stringify(S))}catch(e){}};
 // onglets
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');
@@ -93,8 +93,8 @@ $('mDev').onclick=()=>setMode('dev');$('mMid').onclick=()=>{setMode('mid');draw(
 function addAt(p){if(mode=='zone')S.zone.push(p);else if(S.pts.length>=MAX)return alert('11 points maximum');else if(mode=='mid'&&S.pts.length>1){const d=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180));let bi=0,bc=1e9;for(let i=0;i<S.pts.length-1;i++){const c=d(S.pts[i],p)+d(p,S.pts[i+1])-d(S.pts[i],S.pts[i+1]);if(c<bc){bc=c;bi=i}}S.pts.splice(bi+1,0,p)}else{S.pts.push(p);if(S.pts.length==2)setMode('mid')}save();draw()}
 map.on('click',e=>addAt([e.latlng.lat,e.latlng.lng]));
 const ret=document.createElement('div');ret.id='ret';ret.innerHTML='<svg width="56" height="56" viewBox="-28 -28 56 56"><g fill="none" stroke-linecap="round"><path d="M-26 0H-7M7 0H26M0 -26V-7M0 7V26" stroke="#fff" stroke-width="6"/><circle r="11" stroke="#fff" stroke-width="6"/><path d="M-26 0H-7M7 0H26M0 -26V-7M0 7V26" stroke="#e30613" stroke-width="2.5"/><circle r="11" stroke="#e30613" stroke-width="2.5"/></g></svg>';$('map').appendChild(ret);
-function setRet(){ret.style.display=S.ret===false?'none':'block';$('bHere').style.display=S.ret===false?'none':''}
-$('cRet').checked=S.ret!==false;$('cRet').onchange=()=>{S.ret=$('cRet').checked;save();setRet()};$('bHere').onclick=()=>{const c=map.getCenter();addAt([c.lat,c.lng])};setRet();
+function setRet(){ret.style.display=S.ret?'block':'none';$('bHere').style.display=S.ret?'':'none'}
+$('cRet').checked=!!S.ret;$('cRet').onchange=()=>{S.ret=$('cRet').checked;save();setRet()};$('bHere').onclick=()=>{const c=map.getCenter();addAt([c.lat,c.lng])};setRet();
 let tmr;function draw(){ml.forEach(m=>map.removeLayer(m));ml=[];
  S.pts.forEach((p,i)=>{const n=S.pts.length,m=L.marker(p,{icon:ic(i==0?'#2f6b4f':i==n-1&&n>1?'#1f3f8f':'#b5502e',i==0?'D':i==n-1&&n>1?'A':i),draggable:true}).addTo(map);
   m.on('dragend',()=>{S.pts[i]=[m.getLatLng().lat,m.getLatLng().lng];save();draw()});m.on('contextmenu',()=>{S.pts.splice(i,1);save();draw()});ml.push(m)});
